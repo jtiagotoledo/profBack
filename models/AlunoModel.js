@@ -10,6 +10,11 @@ const FrequenciaSchema = new mongoose.Schema({
     presente: { type: Boolean, default: true },
 }, { _id: false });
 
+const AnotacaoSchema = new mongoose.Schema({
+    data: { type: String, required: true }, // Ex: "2026-11-22"
+    texto: { type: String, required: true, trim: true }
+}, { timestamps: true });
+
 const AlunoSchema = new mongoose.Schema({
     nome: { 
         type: String, 
@@ -36,7 +41,8 @@ const AlunoSchema = new mongoose.Schema({
         required: true 
     },
     notas: [NotaSchema],
-    frequencias: [FrequenciaSchema]
+    frequencias: [FrequenciaSchema],
+    anotacoes: [AnotacaoSchema]
 }, { 
     timestamps: true,
     toJSON: { virtuals: true },

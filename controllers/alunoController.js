@@ -213,6 +213,13 @@ export const deletarAluno = async (req, res) => {
 
 export const importarAlunosLote = async (req, res) => {
     try {
+        if (!req.user.isPremium) {
+            return res.status(403).json({
+                status: 'falha',
+                message: 'A importação em lote via Excel é exclusiva para usuários Premium.'
+            });
+        }
+
         const { classeId, alunos } = req.body;
 
         if (!classeId || !alunos || !Array.isArray(alunos) || alunos.length === 0) {
@@ -293,7 +300,6 @@ export const exportarNotasPdf = async (req, res) => {
 
             let notasProcessadas = alunoObj.notas || [];
 
-            // Filtragem pelo período (se as datas foram enviadas)
             if (start && end) {
                 notasProcessadas = notasProcessadas.filter(nota => {
                     const dataDaNota = new Date(nota.data);
@@ -301,7 +307,6 @@ export const exportarNotasPdf = async (req, res) => {
                 });
             }
 
-            // 3. INJEÇÃO DO TÍTULO: Cruzamos a data da nota com a data de diasProvas
             notasProcessadas = notasProcessadas.map(nota => {
                 const provaReferente = diasProvas.find(dp => dp.data === nota.data);
                 
@@ -319,6 +324,53 @@ export const exportarNotasPdf = async (req, res) => {
         });
 
         res.status(200).json({ status: 'sucesso', data: alunos });
+    } catch (error) {
+        res.status(400).json({ status: 'falha', message: error.message });
+    }
+};
+
+export const adicionarAnotacao = async (req, res) => {
+    try {
+        const { data, texto } = req.body;
+
+        if (!data || !texto || !texto.trim()) {
+            return res.status(400).json({
+                status: 'falha',
+                message: 'A data e o texto da anotação são obrigatórios.'
+            });
+        }
+
+        const aluno = await Aluno.findOneAndUpdate(
+            { _id: req.params.id, professor: req.user.id },
+            { $push: { anotacoes: { data, texto: texto.trim() } } },
+            { new: true, runValidators: true }
+        );
+
+        if (!aluno) {
+            return res.status(404).json({ status: 'falha', message: 'Aluno não encontrado.' });
+        }
+
+        res.status(200).json({ status: 'sucesso', data: aluno });
+    } catch (error) {
+        res.status(400).json({ status: 'falha', message: error.message });
+    }
+};
+
+export const removerAnotacao = async (req, res) => {
+    try {
+        const { id, anotacaoId } = req.params;
+
+        const aluno = await Aluno.findOneAndUpdate(
+            { _id: id, professor: req.user.id },
+            { $pull: { anotacoes: { _id: anotacaoId } } },
+            { new: true }
+        );
+
+        if (!aluno) {
+            return res.status(404).json({ status: 'falha', message: 'Aluno não encontrado.' });
+        }
+
+        res.status(200).json({ status: 'sucesso', data: aluno });
     } catch (error) {
         res.status(400).json({ status: 'falha', message: error.message });
     }
